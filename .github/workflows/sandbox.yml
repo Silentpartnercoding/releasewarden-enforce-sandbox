@@ -1,0 +1,45 @@
+name: sandbox
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      fail_a:
+        description: Force test-a to fail
+        type: boolean
+        default: false
+      fail_b:
+        description: Force test-b to fail
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  test-a:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: check hello.txt
+        run: grep -q "hello" hello.txt
+      - name: forced result
+        if: ${{ inputs.fail_a }}
+        run: |
+          echo "fail_a was set"
+          exit 1
+  test-b:
+    runs-on: ubuntu-latest
+    steps:
+      - name: arithmetic check
+        run: test "$((2 + 2))" -eq 4
+      - name: forced result
+        if: ${{ inputs.fail_b }}
+        run: |
+          echo "fail_b was set"
+          exit 1
+  deploy:
+    needs: [test-a, test-b]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    environment: releasewarden-sandbox
+    steps:
+      - run: echo "deploy step reached for ${{ github.sha }}"
